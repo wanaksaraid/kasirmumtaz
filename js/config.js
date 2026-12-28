@@ -2,8 +2,8 @@
 // Selama masih kosong, website berjalan dalam mode coba dengan data contoh.
 // Pakai kunci "anon" atau "publishable". JANGAN PERNAH isi kunci "service_role" / "secret" di sini.
 window.KASIR_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://nghhgsdesffhqkwtmuzb.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_v2qoFoySbfI1jq8Eg4R9sw_QhWo8tXa',
 
   // Tampil di struk
   NAMA_USAHA: 'Mumtaz Chicken',
