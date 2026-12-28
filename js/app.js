@@ -105,28 +105,38 @@
   function gambarNota() {
     lokal.set('pesanan', S.pesanan);
     const n = $('#nota'); if (!n) return;
-    const q = jumlah(S.pesanan, i => i.qty), t = totalPesanan();
+    const q = S.pesanan.length;
     n.innerHTML = `<div class="nota-atas"><h2>Pesanan</h2>${S.simpanan.length ? `<button data-act="lihat-simpanan">${S.simpanan.length} disimpan</button>` : ''}<button class="tutup-nota" data-act="tutup-nota">Tambah menu</button></div>
       ${pilihan('Jenis pesanan', ['Makan di sini', 'Bawa pulang', 'Pesan antar'], S.tipe, 'tipe')}
-      <ul>${S.pesanan.map((i, k) => `<li><div><b>${esc(i.nama)}</b><small>${esc(i.potongan)}</small></div><div class="qty"><button data-act="kurang" data-i="${k}" aria-label="Kurangi ${esc(i.nama)}">−</button><output>${i.qty}</output><button data-act="tambah" data-i="${k}" aria-label="Tambah ${esc(i.nama)}">+</button></div><span>${angka(i.harga * i.qty)}</span></li>`).join('') || '<li class="kosong">Ketuk menu untuk mulai pesanan.</li>'}</ul>
-      <div class="nota-bawah"><p><span>${q} porsi</span><b>${rp(t)}</b></p><button class="utama" data-act="bayar" ${q ? '' : 'disabled'}>Bayar</button>
+      <ul>${S.pesanan.map((i, k) => `<li><div><b>${esc(i.nama)}</b><small>${esc(i.potongan)}</small></div><div class="qty"><button data-act="kurang" data-i="${k}" aria-label="Kurangi ${esc(i.nama)}">−</button><input class="jml-qty" data-qty="${k}" inputmode="numeric" maxlength="3" autocomplete="off" value="${i.qty}" aria-label="Jumlah ${esc(i.nama)} ${esc(i.potongan)}"><button data-act="tambah" data-i="${k}" aria-label="Tambah ${esc(i.nama)}">+</button></div><span>${angka(i.harga * i.qty)}</span></li>`).join('') || '<li class="kosong">Ketuk menu untuk mulai pesanan.</li>'}</ul>
+      <div class="nota-bawah"><p><span></span><b></b></p><button class="utama" data-act="bayar" ${q ? '' : 'disabled'}>Bayar</button>
       ${q ? '<div class="dua"><button data-act="simpan-pesanan">Simpan dulu</button><button data-act="kosongkan">Kosongkan</button></div>' : ''}</div>`;
+    gambarTotal();
+  }
+  // Dipisah dari gambarNota supaya kolom jumlah tidak hilang saat sedang diketik
+  function gambarTotal() {
+    lokal.set('pesanan', S.pesanan);
+    const q = jumlah(S.pesanan, i => i.qty), t = totalPesanan();
+    $('.nota-bawah p span').textContent = q + ' porsi'; $('.nota-bawah p b').textContent = rp(t);
     const b = $('.buka-nota'); b.innerHTML = `<span>${q} porsi</span><b>${rp(t)}</b><i>Lihat pesanan</i>`; b.hidden = !q && !S.simpanan.length;
     if (!q && S.simpanan.length) b.innerHTML = `<i>${S.simpanan.length} pesanan disimpan</i>`;
     document.querySelectorAll('.sajian').forEach(e => { const c = jumlah(S.pesanan.filter(i => i.menu_id === e.dataset.id), i => i.qty); e.querySelector('.hitung').textContent = c || ''; });
   }
-  function masukkan(m, potongan) {
-    const a = S.pesanan.find(i => i.menu_id === m.id && i.potongan === potongan);
-    if (a) a.qty++; else S.pesanan.push({ menu_id: m.id, nama: m.nama, harga: m.harga, potongan, qty: 1 });
-    gambarNota();
+  function cekStok(potongan) {
     const s = S.sisa[potongan];
     if (s && s.sisa !== null && diPesanan(potongan) > s.sisa) toast(`Catatan stok ${potongan} tinggal ${Math.max(0, s.sisa)}. Cek dulu ayamnya.`, 1);
   }
+  function masukkan(m, potongan, n = 1) {
+    const a = S.pesanan.find(i => i.menu_id === m.id && i.potongan === potongan);
+    if (a) a.qty = Math.min(500, a.qty + n); else S.pesanan.push({ menu_id: m.id, nama: m.nama, harga: m.harga, potongan, qty: n });
+    gambarNota(); cekStok(potongan);
+  }
   function pilihPotongan(m) {
-    buka(`<h2>${esc(m.nama)}</h2><p>Pilih potongan ayam</p><div class="potongan">${m.potongan.map(p => {
+    buka(`<h2>${esc(m.nama)}</h2><label>Jumlah<input id="p-qty" class="besar" inputmode="numeric" maxlength="3" autocomplete="off" value="1"></label><p>Pilih potongan ayam</p><div class="potongan">${m.potongan.map(p => {
       const s = S.sisa[p], sisa = s && s.sisa !== null ? s.sisa - diPesanan(p) : null;
       return `<button data-act="potong" data-id="${m.id}" data-v="${esc(p)}"><b>${esc(p)}</b>${sisa === null ? '' : `<small class="${sisa <= 3 ? 'tipis' : ''}">${sisa > 0 ? 'Sisa ' + sisa : 'Stok habis'}</small>`}</button>`;
     }).join('')}</div><button data-act="tutup">Batal</button>`, 'kecil');
+    dlg.querySelector('.potongan button').focus();
   }
   function halBayar() {
     const t = totalPesanan();
@@ -356,8 +366,8 @@
     lainnya() { buka(`<h2>${esc(S.user.nama)}</h2><div class="lain">${halamanku().slice(4).map(([k, n]) => `<button data-act="ke" data-v="${k}">${ikon(k)}${n}</button>`).join('')}</div><div class="dua"><button data-act="keluar">Keluar</button><button data-act="tutup">Tutup</button></div>`, 'kecil'); },
     tutup, tipe(e) { S.tipe = e.dataset.v; gambarNota(); },
     pilih(e) { const m = S.menu.find(x => x.id === e.dataset.id); if (m.potongan.length > 1) pilihPotongan(m); else masukkan(m, m.potongan[0] || ''); },
-    potong(e) { tutup(); masukkan(S.menu.find(x => x.id === e.dataset.id), e.dataset.v); },
-    tambah(e) { S.pesanan[e.dataset.i].qty++; gambarNota(); },
+    potong(e) { const n = isiAngka($('#p-qty').value); if (n < 1 || n > 500) return toast('Isi jumlah antara 1 sampai 500.', 1); tutup(); masukkan(S.menu.find(x => x.id === e.dataset.id), e.dataset.v, n); },
+    tambah(e) { const i = S.pesanan[e.dataset.i]; i.qty = Math.min(500, i.qty + 1); gambarNota(); },
     kurang(e) { const i = +e.dataset.i; if (--S.pesanan[i].qty < 1) S.pesanan.splice(i, 1); gambarNota(); if (!S.pesanan.length) $('#nota').classList.remove('buka'); },
     kosongkan() { S.pesanan = []; S.bayar = null; $('#nota').classList.remove('buka'); gambarNota(); },
     'buka-nota'() { if (!S.pesanan.length) return A['lihat-simpanan'](); $('#nota').classList.add('buka'); }, 'tutup-nota'() { $('#nota').classList.remove('buka'); },
@@ -414,10 +424,17 @@
   document.addEventListener('input', e => {
     const i = e.target;
     if (i.classList.contains('uang')) { const n = isiAngka(i.value); i.value = i.value.replace(/\D/g, '') === '' ? '' : angka(n); }
+    if (i.id === 'p-qty') i.value = i.value.replace(/\D/g, '');
+    if (i.dataset.qty) {
+      i.value = i.value.replace(/\D/g, ''); const n = Math.min(500, isiAngka(i.value)), x = S.pesanan[i.dataset.qty];
+      if (n > 0) { if (String(n) !== i.value) i.value = n; x.qty = n; i.closest('li').querySelector('span').textContent = angka(x.harga * n); gambarTotal(); }
+    }
     const f = i.form; if (!f) return;
     if (f.dataset.form === 'bayar' && i.name) { S.bayar[i.name] = i.classList.contains('uang') ? isiAngka(i.value) : i.value; hitungBayar(); }
     if (i.name === 'fisik') { const s = isiAngka(i.value) - S.harus, p = $('#selisih'); p.classList.toggle('kurang', s < 0); p.innerHTML = i.value === '' ? '&nbsp;' : s === 0 ? 'Pas, cocok dengan catatan' : `${s > 0 ? 'Lebih' : 'Kurang'} <b>${rp(Math.abs(s))}</b>`; }
   });
-  document.addEventListener('change', e => { const k = e.target.dataset.ubah; if (!k) return; if (k !== 'orang' && !e.target.value) return; S[k] = e.target.value; tampil(k === 'orang'); });
+  document.addEventListener('focusin', e => { if (e.target.matches('[data-qty], #p-qty')) e.target.select(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.qty) e.target.blur(); });
+  document.addEventListener('change', e => { const q = e.target.dataset.qty; if (q) { e.target.value = S.pesanan[q].qty; cekStok(S.pesanan[q].potongan); } const k = e.target.dataset.ubah; if (!k) return; if (k !== 'orang' && !e.target.value) return; S[k] = e.target.value; tampil(k === 'orang'); });
   mulai();
 })();
