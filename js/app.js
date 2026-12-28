@@ -62,7 +62,7 @@
   /* ============ MASUK ============ */
   function halMasuk(pesan = '') {
     app.className = 'masuk';
-    app.innerHTML = `<section class="masuk-kiri"><img src="assets/logo-putih.png" alt="" width="389" height="419"><h1>Mumtaz<br>Chicken</h1><p>Segar Bahannya, Mumtaz Rasanya</p><img class="ayam" src="assets/ayam.webp" alt=""></section>
+    app.innerHTML = `<section class="masuk-kiri"><img src="assets/logo-putih.png" alt="" width="389" height="419"><h1>Mumtaz<br>Chicken</h1><p>${esc(C.JARGON)}</p><img class="ayam" src="assets/ayam.webp" alt=""></section>
       <section class="masuk-kanan">${D.demo ? `<div class="form"><h2>Coba kasirnya</h2><p>Database belum disambungkan, jadi yang tampil data contoh. Pilih akun untuk masuk.</p>
         ${D.akunContoh().map(a => `<button class="akun-contoh" data-act="masuk-contoh" data-id="${a.id}"><b>${esc(a.nama)}</b><span>${a.peran === 'pemilik' ? 'Semua halaman, termasuk laporan dan menu' : 'Jualan, catatan, stok, dan tutup kas'}</span></button>`).join('')}</div>`
       : S.caraMasuk === 'email' ? `<form class="form" data-form="masuk"><h2>Masuk pemilik</h2><label>Email<input name="email" type="email" autocomplete="username" required></label>${sandi('Kata sandi', 'name="sandi" autocomplete="current-password"')}
