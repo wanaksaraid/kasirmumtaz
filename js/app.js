@@ -12,7 +12,7 @@
   const hari = (t, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(t + 'T12:00:00+07:00').toLocaleDateString('id-ID', { timeZone: TZ, ...o });
   const jumlah = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const POTONGAN = ['Sayap', 'Dada', 'Paha Atas', 'Paha Bawah'];
-  const FOTO = ['hemat1', 'hemat2', 'geprek', 'spicy', 'gulai', 'blackpepper', 'kebuli'];
+  const FOTO = ['hemat1', 'hemat2', 'geprek1', 'geprek', 'spicy', 'gulai', 'gulai2', 'blackpepper', 'kebuli'];
   const KATEGORI = {
     belanja: ['Ayam', 'Beras', 'Tepung', 'Minyak goreng', 'Cabai', 'Bumbu', 'Sayur & lalapan', 'Teh & gula', 'Lainnya'],
     pengeluaran: ['Gas LPG', 'Kemasan', 'Gaji', 'Listrik & air', 'Sewa', 'Transport', 'Promosi', 'Lainnya'],
@@ -41,7 +41,9 @@
   const HAL = [['kasir', 'Kasir'], ['hari', 'Hari ini'], ['catatan', 'Catatan'], ['stok', 'Stok ayam'], ['laci', 'Tutup kas'], ['laporan', 'Laporan', 1], ['menu', 'Menu', 1], ['akun', 'Akun kasir', 1]];
   const halamanku = () => HAL.filter(h => !h[2] || pemilik());
 
-  const foto = f => /^data:image\//.test(f) ? esc(f) : FOTO.includes(f) ? `assets/menu/${f}.webp` : 'assets/logo-hijau.png';
+  const foto = f => /^data:image\//.test(f) ? esc(f) : FOTO.includes(f) ? `assets/menu/${f}.webp?v=9` : 'assets/logo-hijau.png';
+  // Foto mengikuti potongan: geprek khusus sayap dan gulai tanpa sayap punya foto sendiri
+  const fotoMenu = m => foto(m.foto === 'geprek' && m.potongan.join() === 'Sayap' ? 'geprek1' : m.foto === 'gulai' && m.potongan.length && !m.potongan.includes('Sayap') ? 'gulai2' : m.foto);
   const polos = f => f ? '' : ' class="polos"';
   const tag = (harga, nm) => `<span class="tag"><b>${ribu(harga)}</b><i>${esc(nm)}</i></span>`;
   const pilihan = (nm, opsi, kini, act) => `<div class="pilihan" role="group" aria-label="${nm}">${opsi.map(o => `<button type="button" data-act="${act}" data-v="${esc(o)}" aria-pressed="${o === kini}">${esc(o)}</button>`).join('')}</div>`;
@@ -103,7 +105,7 @@
     kerangka(`<div class="jualan"><div class="papan">${kat.map(k => {
       const ms = S.menu.filter(m => m.kategori === k), spesial = /spesial/i.test(k);
       return `<section class="${spesial ? 'spesial' : ''}"><h2>${esc(k)}</h2><div class="daftar">${ms.map(m => `<button class="sajian" data-act="pilih" data-id="${m.id}" ${m.tersedia ? '' : 'disabled'}>
-        <img src="${foto(m.foto)}" alt="" loading="lazy"${polos(m.foto)}><span class="ket">${tag(m.harga, m.nama)}<strong>${esc(m.isi)}</strong><small>${m.tersedia ? esc(m.potongan.join('/')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
+        <img src="${fotoMenu(m)}" alt="" loading="lazy"${polos(m.foto)}><span class="ket">${tag(m.harga, m.nama)}<strong>${esc(m.isi)}</strong><small>${m.tersedia ? esc(m.potongan.join('/')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
     }).join('') || '<p class="kosong">Belum ada menu. Pemilik bisa menambahkannya di halaman Menu.</p>'}</div>
       <aside class="nota" id="nota"></aside></div><button class="buka-nota" data-act="buka-nota"></button>`);
     gambarNota();
@@ -219,7 +221,7 @@
     return r;
   }
   const hitungan = r => `<dl class="hitungan"><div><dt>Penjualan</dt><dd>${rp(r.penjualan)}</dd></div><div class="plus"><dt>Pemasukan lain</dt><dd>${rp(r.pemasukan)}</dd></div><div class="min"><dt>Pengeluaran</dt><dd>${rp(r.pengeluaran)}</dd></div><div class="min"><dt>Belanja</dt><dd>${rp(r.belanja)}</dd></div><div class="sama"><dt>Sisa uang</dt><dd>${rp(r.sisa)}</dd></div></dl>`;
-  const terlaris = r => { const mx = r.menu[0] ? r.menu[0].qty : 1; return r.menu.length ? `<ol class="laris">${r.menu.map(m => { const a = S.menu.find(x => x.id === m.id); return `<li><img src="${foto(a ? a.foto : '')}" alt=""><div><b>${esc(m.nama)}</b><span class="batang"><i style="width:${m.qty / mx * 100}%"></i></span></div><strong>${m.qty}x</strong><small>${rp(m.total)}</small></li>`; }).join('')}</ol>` : '<p class="kosong">Belum ada penjualan.</p>'; };
+  const terlaris = r => { const mx = r.menu[0] ? r.menu[0].qty : 1; return r.menu.length ? `<ol class="laris">${r.menu.map(m => { const a = S.menu.find(x => x.id === m.id); return `<li><img src="${a ? fotoMenu(a) : foto('')}" alt=""><div><b>${esc(m.nama)}</b><span class="batang"><i style="width:${m.qty / mx * 100}%"></i></span></div><strong>${m.qty}x</strong><small>${rp(m.total)}</small></li>`; }).join('')}</ol>` : '<p class="kosong">Belum ada penjualan.</p>'; };
   const tabelKasir = r => r.kasir.length ? `<div class="geser"><table><thead><tr><th>Kasir</th><th class="n">Transaksi</th><th class="n">Item</th><th class="n">Penjualan</th><th class="n">Catatan kas</th></tr></thead><tbody>${r.kasir.map(k => `<tr><td>${esc(nama(k.id))}</td><td class="n">${k.transaksi}</td><td class="n">${k.porsi}</td><td class="n">${rp(k.penjualan)}</td><td class="n">${k.kas}</td></tr>`).join('')}</tbody></table></div>` : '<p class="kosong">Belum ada yang mencatat.</p>';
   const pilihTanggal = () => pemilik() ? `<div class="tgl"><button data-act="hari-geser" data-v="-1" aria-label="Hari sebelumnya">‹</button><input type="date" data-ubah="tanggal" value="${S.tanggal}" max="${tgl()}" aria-label="Tanggal"><button data-act="hari-geser" data-v="1" aria-label="Hari berikutnya" ${S.tanggal >= tgl() ? 'disabled' : ''}>›</button></div>` : `<p class="tgl-teks">${hari(S.tanggal)}</p>`;
 
@@ -323,7 +325,7 @@
   /* ============ MENU & AKUN ============ */
   async function halMenu() {
     S.menu = await D.menu();
-    return () => kerangka(kepala('Menu', '<button class="utama" data-act="ubah-menu">Tambah menu</button>') + `<ul class="atur">${S.menu.map(m => `<li class="${m.tersedia ? '' : 'habis'}"><img src="${foto(m.foto)}" alt=""${polos(m.foto)}><div><b>${esc(m.nama)}</b><small>${esc([m.kategori, m.isi].filter(Boolean).join(', '))}</small><small>${esc(m.potongan.join(', '))}</small></div><strong>${rp(m.harga)}</strong><span class="opsi"><button data-act="tersedia" data-id="${m.id}">${m.tersedia ? 'Tandai habis' : 'Tersedia lagi'}</button><button data-act="ubah-menu" data-id="${m.id}">Ubah</button></span></li>`).join('')}</ul>`);
+    return () => kerangka(kepala('Menu', '<button class="utama" data-act="ubah-menu">Tambah menu</button>') + `<ul class="atur">${S.menu.map(m => `<li class="${m.tersedia ? '' : 'habis'}"><img src="${fotoMenu(m)}" alt=""${polos(m.foto)}><div><b>${esc(m.nama)}</b><small>${esc([m.kategori, m.isi].filter(Boolean).join(', '))}</small><small>${esc(m.potongan.join(', '))}</small></div><strong>${rp(m.harga)}</strong><span class="opsi"><button data-act="tersedia" data-id="${m.id}">${m.tersedia ? 'Tandai habis' : 'Tersedia lagi'}</button><button data-act="ubah-menu" data-id="${m.id}">Ubah</button></span></li>`).join('')}</ul>`);
   }
   function formMenu(m = {}) {
     const f = m.foto || '';
