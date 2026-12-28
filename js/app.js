@@ -102,8 +102,8 @@
     const kat = [...new Set(S.menu.map(m => m.kategori))];
     kerangka(`<div class="jualan"><div class="papan">${kat.map(k => {
       const ms = S.menu.filter(m => m.kategori === k), spesial = /spesial/i.test(k);
-      return `<section class="${spesial ? 'spesial' : ''}" style="--n:${ms.length === 5 ? 3 : Math.min(4, ms.length)}"><h2>${esc(k)}</h2><div class="daftar">${ms.map(m => `<button class="sajian" data-act="pilih" data-id="${m.id}" title="${esc(m.isi)}" ${m.tersedia ? '' : 'disabled'}>
-        <img src="${foto(m.foto)}" alt="" loading="lazy"${polos(m.foto)}><span class="ket">${tag(m.harga, m.nama)}<small>${m.tersedia ? esc(m.potongan.join('/').replace('Paha Atas/Paha Bawah', 'Paha')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
+      return `<section class="${spesial ? 'spesial' : ''}"><h2>${esc(k)}</h2><div class="daftar">${ms.map(m => `<button class="sajian" data-act="pilih" data-id="${m.id}" ${m.tersedia ? '' : 'disabled'}>
+        <img src="${foto(m.foto)}" alt="" loading="lazy"${polos(m.foto)}><span class="ket">${tag(m.harga, m.nama)}<strong>${esc(m.isi)}</strong><small>${m.tersedia ? esc(m.potongan.join('/')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
     }).join('') || '<p class="kosong">Belum ada menu. Pemilik bisa menambahkannya di halaman Menu.</p>'}</div>
       <aside class="nota" id="nota"></aside></div><button class="buka-nota" data-act="buka-nota"></button>`);
     gambarNota();
