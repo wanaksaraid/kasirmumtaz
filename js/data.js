@@ -174,7 +174,7 @@
         if (bayar < total) throw new Error('Uang yang diterima kurang');
         const n = db.trx.filter(x => x.tanggal === t).length + 1;
         const x = { id: p.id, nomor: 'MC' + t.slice(2).replace(/-/g, '') + '-' + String(n).padStart(3, '0'), tanggal: t, waktu: kini(), kasir_id: db.sesi, tipe: p.tipe, metode: p.metode,
-          pelanggan: p.pelanggan, catatan: p.catatan, subtotal: sub, diskon: p.diskon, total, dibayar: bayar, kembalian: bayar - total, batal: false, batal_oleh: null, batal_alasan: null, item };
+          pelanggan: p.pelanggan, telepon: p.telepon, catatan: p.catatan, subtotal: sub, diskon: p.diskon, total, dibayar: bayar, kembalian: bayar - total, batal: false, batal_oleh: null, batal_alasan: null, item };
         db.trx.push(x); tulis(); return salin(x);
       },
       async ambil(a, b) { const f = l => salin(l.filter(x => x.tanggal >= a && x.tanggal <= b)).sort((x, y) => x.waktu < y.waktu ? -1 : 1); return { trx: f(db.trx), kas: f(db.kas) }; },

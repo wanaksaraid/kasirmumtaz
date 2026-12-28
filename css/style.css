@@ -125,6 +125,7 @@ dialog h2{font-size:30px}dialog>*+*,dialog form>*+*{margin-top:14px}
 summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--daun)}details label{margin-top:10px}
 .beres{background:var(--hijau);color:#fff;border-radius:10px;padding:22px;text-align:center}.beres span{display:block;margin-top:14px}
 .beres b{font:400 50px/1.2 Anton,Impact,sans-serif;color:var(--oranye)}
+.lebar{width:100%;min-height:50px}form .lebar{border-color:var(--daun);background:var(--daun);color:#fff}form .lebar:hover{background:var(--hijau)}
 dialog.kecil>.utama{width:100%;min-height:54px}
 .lain{display:grid;gap:6px}.lain button{display:flex;align-items:center;gap:12px}
 .simpanan li{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--muda)}.simpanan div{flex:1;min-width:0}.simpanan small{display:block}
@@ -220,6 +221,6 @@ fieldset{border:0;padding:0;min-width:0}
   @page{size:58mm auto;margin:0}
   body>*:not(#struk){display:none!important}
   #struk{display:block;width:54mm;margin:0 auto;padding:2mm 1mm;font:600 11px/1.4 Jakarta,sans-serif;color:#000}
-  #struk img{width:12mm;margin:0 auto 1mm;filter:brightness(0)}#struk h3{font-size:15px;text-align:center}#struk p{text-align:center;font-size:10px}
+  #struk img{width:12mm;margin:0 auto 1mm;filter:brightness(0)}#struk h3{font-size:15px;text-align:center}#struk p{text-align:center;font-size:10px}#struk .jargon{font-size:14px;font-weight:800;margin-bottom:1mm}
   #struk hr{border:0;border-top:1px dashed #000;margin:1.5mm 0}#struk .br{display:flex;justify-content:space-between;gap:2mm}#struk .tot{font-size:14px;font-weight:800}
 }

@@ -72,6 +72,7 @@ create table if not exists public.transaksi (
   batal_oleh   uuid references public.profil(id),
   batal_alasan text
 );
+alter table public.transaksi add column if not exists telepon text not null default '';
 create index if not exists transaksi_tanggal on public.transaksi(tanggal, waktu);
 
 create table if not exists public.transaksi_item (
@@ -239,10 +240,11 @@ begin
   if v_bayar < v_total then raise exception 'Uang yang diterima kurang'; end if;
 
   select count(*) + 1 into v_no from public.transaksi where tanggal = v_tgl;
-  insert into public.transaksi (id, nomor, tanggal, kasir_id, tipe, metode, pelanggan, catatan,
+  insert into public.transaksi (id, nomor, tanggal, kasir_id, tipe, metode, pelanggan, telepon, catatan,
                                 subtotal, diskon, total, dibayar, kembalian)
   values (v_id, 'MC' || to_char(v_tgl,'YYMMDD') || '-' || lpad(v_no::text, 3, '0'), v_tgl, public.akun_id(),
-          p->>'tipe', p->>'metode', left(coalesce(p->>'pelanggan',''),80), left(coalesce(p->>'catatan',''),300),
+          p->>'tipe', p->>'metode', left(coalesce(p->>'pelanggan',''),80),
+          left(regexp_replace(coalesce(p->>'telepon',''), '[^0-9+]', '', 'g'),20), left(coalesce(p->>'catatan',''),300),
           v_sub, v_diskon, v_total, v_bayar, v_bayar - v_total);
   insert into public.transaksi_item (transaksi_id, menu_id, nama, potongan, harga, qty)
   select v_id, mm.id, mm.nama, case when cardinality(mm.potongan) > 0 then i->>'potongan' else '' end,

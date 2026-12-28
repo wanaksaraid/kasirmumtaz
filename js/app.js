@@ -146,7 +146,7 @@
   }
   function halBayar() {
     const t = totalPesanan();
-    S.bayar = S.bayar || { id: uid(), metode: 'Tunai', diskon: 0, dibayar: 0, pelanggan: '', catatan: '' };
+    S.bayar = S.bayar || { id: uid(), metode: 'Tunai', diskon: 0, dibayar: 0, pelanggan: '', telepon: '', catatan: '' };
     const b = S.bayar, total = Math.max(0, t - b.diskon);
     const cepat = [...new Set([total, ...[20000, 50000, 100000].map(k => Math.ceil(total / k) * k)])].filter(x => x >= total && x > 0).slice(0, 4);
     buka(`<form data-form="bayar"><h2>Pembayaran</h2><div class="total"><span>Total</span><b id="b-total"></b></div>
@@ -154,8 +154,9 @@
       ${b.metode === 'Tunai' ? `<label>Uang diterima<input name="dibayar" class="uang besar" inputmode="numeric" value="${b.dibayar ? angka(b.dibayar) : ''}" placeholder="0"></label>
         <div class="cepat">${cepat.map((c, i) => `<button type="button" data-act="cepat" data-v="${c}">${i ? angka(c) : 'Uang pas'}</button>`).join('')}</div><p class="kembali" id="b-kembali"></p>`
       : `<p class="ingat">Pastikan uang ${b.metode} sudah masuk sebelum menyelesaikan.</p>`}
-      <details ${b.diskon || b.pelanggan || b.catatan ? 'open' : ''}><summary>Diskon, nama, dan catatan</summary><label>Diskon (Rp)<input name="diskon" class="uang" inputmode="numeric" value="${b.diskon ? angka(b.diskon) : ''}"></label>
-        <label>Nama pelanggan<input name="pelanggan" maxlength="80" value="${esc(b.pelanggan)}"></label><label>Catatan pesanan<input name="catatan" maxlength="300" placeholder="Contoh: sambal dipisah" value="${esc(b.catatan)}"></label></details>
+      <div class="dua"><label>Nama pelanggan<input name="pelanggan" maxlength="80" autocomplete="off" value="${esc(b.pelanggan)}"></label><label>No. WhatsApp<input name="telepon" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Boleh kosong" value="${esc(b.telepon)}"></label></div>
+      <details ${b.diskon || b.catatan ? 'open' : ''}><summary>Diskon dan catatan</summary><label>Diskon (Rp)<input name="diskon" class="uang" inputmode="numeric" value="${b.diskon ? angka(b.diskon) : ''}"></label>
+        <label>Catatan pesanan<input name="catatan" maxlength="300" placeholder="Contoh: sambal dipisah" value="${esc(b.catatan)}"></label></details>
       <div class="aksi"><button type="button" data-act="tutup">Kembali</button><button class="utama" id="b-ok">Selesaikan</button></div></form>`);
     hitungBayar();
   }
@@ -169,23 +170,37 @@
   function selesai(t) {
     S.trx[t.id] = t; pesan.className = '';
     buka(`<div class="beres"><p>Transaksi ${esc(t.nomor)} tersimpan</p>${t.metode === 'Tunai' ? `<span>Kembalian</span><b>${rp(t.kembalian)}</b>` : `<span>Dibayar ${t.metode}</span><b>${rp(t.total)}</b>`}</div>
-      <div class="dua"><button data-act="cetak" data-id="${t.id}">Cetak struk</button><button data-act="wa" data-id="${t.id}">Kirim WhatsApp</button></div><button class="utama" data-act="tutup">Pesanan baru</button>`, 'kecil');
+      ${formWA(t)}<button class="lebar" data-act="cetak" data-id="${t.id}">Cetak struk</button><button class="utama" data-act="tutup">Pesanan baru</button>`, 'kecil');
   }
 
   /* ============ STRUK ============ */
   function cetak(t) {
     const br = (a, b) => `<div class="br"><span>${a}</span><span>${b}</span></div>`;
     $('#struk').innerHTML = `<img src="assets/logo-hijau.png" alt=""><h3>${esc(C.NAMA_USAHA)}</h3><p>${esc(C.ALAMAT)}<br>${esc(C.TELEPON)}</p><hr>
-      ${br(esc(t.nomor), jam(t.waktu))}${br(hari(t.tanggal, { day: '2-digit', month: 'short', year: 'numeric' }), esc(t.tipe))}${br('Kasir', esc(nama(t.kasir_id)))}${t.pelanggan ? br('Pelanggan', esc(t.pelanggan)) : ''}<hr>
+      ${br(esc(t.nomor), jam(t.waktu))}${br(hari(t.tanggal, { day: '2-digit', month: 'short', year: 'numeric' }), esc(t.tipe))}${br('Kasir', esc(nama(t.kasir_id)))}${t.pelanggan ? br('Pelanggan', esc(t.pelanggan)) : ''}${t.telepon ? br('No. HP', esc(t.telepon)) : ''}<hr>
       ${t.item.map(i => `<div>${esc(i.nama)}${i.potongan ? ' (' + esc(i.potongan) + ')' : ''}</div>${br(i.qty + ' x ' + angka(i.harga), angka(i.qty * i.harga))}`).join('')}<hr>
       ${t.diskon ? br('Subtotal', angka(t.subtotal)) + br('Diskon', '-' + angka(t.diskon)) : ''}<div class="tot">${br('TOTAL', rp(t.total))}</div>${br(t.metode, angka(t.dibayar))}${t.metode === 'Tunai' ? br('Kembali', angka(t.kembalian)) : ''}
-      ${t.catatan ? `<hr><div>Catatan: ${esc(t.catatan)}</div>` : ''}${t.batal ? '<p><b>DIBATALKAN</b></p>' : ''}<hr><p>Terima kasih sudah mampir!<br>${esc(C.INSTAGRAM)}</p>`;
+      ${t.catatan ? `<hr><div>Catatan: ${esc(t.catatan)}</div>` : ''}${t.batal ? '<p><b>DIBATALKAN</b></p>' : ''}<hr><p class="jargon">${esc(C.JARGON)}</p><p>Follow Instagram kami untuk melihat update menu dan promo!<br><b>${esc(C.INSTAGRAM)}</b></p>`;
     const g = $('#struk img'); const p = () => window.print(); if (g.complete) p(); else g.onload = g.onerror = p;
   }
-  function kirimWA(t) {
-    const s = [`*${C.NAMA_USAHA}*`, `${t.nomor}, ${hari(t.tanggal, { day: 'numeric', month: 'long', year: 'numeric' })} ${jam(t.waktu)}`, '', ...t.item.map(i => `${i.qty}x ${i.nama}${i.potongan ? ' (' + i.potongan + ')' : ''}: ${rp(i.qty * i.harga)}`), '', ...(t.diskon ? [`Diskon: ${rp(t.diskon)}`] : []), `*Total: ${rp(t.total)}*`, `Bayar: ${t.metode}`, '', 'Terima kasih sudah mampir!'].join('\n');
-    window.open('https://wa.me/?text=' + encodeURIComponent(s), '_blank', 'noopener');
+  // 0857..., 857..., +62857... semuanya menjadi 62857...
+  function nomorWA(v) {
+    const plus = /^\s*\+/.test(v || ''); let n = String(v || '').replace(/\D/g, '');
+    if (!plus) n = n.startsWith('0') ? '62' + n.slice(1) : n.startsWith('8') ? '62' + n : n;
+    return /^[1-9]\d{8,14}$/.test(n) ? n : '';
   }
+  function teksWA(t) {
+    const g = '--------------------------------', ig = C.INSTAGRAM.replace('@', '');
+    return [`*[${C.NAMA_USAHA.toUpperCase()}]*`, '', '*RECEIPT*', `No. Resi : ${t.nomor}`, g,
+      `Store : 🟢 ${C.STORE}`, ...(t.pelanggan ? [`Nama Pelanggan : ${t.pelanggan}`] : []), ...(t.telepon ? [`No Handphone : ${t.telepon}`] : []),
+      `Tanggal : ${hari(t.tanggal, { day: 'numeric', month: 'long', year: 'numeric' })}, ${jam(t.waktu)}`, `Kasir : ${nama(t.kasir_id)}`, '',
+      '*Detail*', g, ...t.item.map(i => `x${i.qty} ${i.nama}${i.potongan ? ' (' + i.potongan + ')' : ''} ${rp(i.qty * i.harga)}`), g,
+      `Subtotal : ${rp(t.subtotal)}`, `Diskon : (${rp(t.diskon)})`, `*Total : ${rp(t.total)}*`, g,
+      `Metode Pembayaran : ${t.metode}`, `Dibayar : ${rp(t.dibayar)}`, `Kembalian : ${rp(t.kembalian)}`, g,
+      ...(t.catatan ? [`Catatan : ${t.catatan}`] : []), ...(t.batal ? ['*TRANSAKSI INI DIBATALKAN*'] : []), '',
+      'Follow Instagram kami untuk melihat update menu dan promo!', `${C.INSTAGRAM}`, `https://instagram.com/${ig}`, '', `*${C.NAMA_USAHA}, ${C.JARGON}*`].join('\n');
+  }
+  const formWA = t => `<form data-form="wa" data-id="${t.id}"><label>Nomor WhatsApp pelanggan<input name="telepon" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Contoh: 0857 1234 5678" value="${esc(t.telepon)}"></label><button class="lebar">Kirim struk ke WhatsApp</button></form>`;
 
   /* ============ PERHITUNGAN ============ */
   function ringkas({ trx, kas }) {
@@ -236,7 +251,7 @@
         `<div class="catat"><button data-act="catat" data-v="belanja">Catat belanja</button><button data-act="catat" data-v="pengeluaran">Catat pengeluaran</button><button data-act="catat" data-v="pemasukan">Catat pemasukan</button></div>
         <div class="saring">${pilihan('Jenis catatan', ['semua', ...Object.keys(NAMA_JENIS)], S.saring, 'saring')}<label>Dicatat oleh <select data-ubah="orang"><option value="">Semua orang</option>${orang.map(o => `<option value="${o}" ${o === S.orang ? 'selected' : ''}>${esc(nama(o))}</option>`).join('')}</select></label></div>
         <ul class="buku">${x.map(e => `<li class="${e.jenis}${e.batal ? ' batal' : ''}"><time>${jam(e.waktu)}</time><div><b>${esc(e.judul)}</b><small>${NAMA_JENIS[e.jenis]}${e.ket ? ', ' + esc(e.ket) : ''}</small><small>Oleh ${esc(nama(e.kasir_id))}${e.batal ? `. Dibatalkan ${esc(nama(e.batal_oleh))}: ${esc(e.batal_alasan)}` : ''}</small></div>
-          <strong>${e.jenis === 'penjualan' || e.jenis === 'pemasukan' ? '+' : '−'}${angka(e.nilai)}</strong><span class="opsi">${e.jenis === 'penjualan' ? `<button data-act="cetak" data-id="${e.id}">Struk</button>` : ''}${!e.batal && (pemilik() || e.kasir_id === S.user.id) ? `<button data-act="batal" data-id="${e.id}" data-v="${e.jenis === 'penjualan' ? 'transaksi' : 'kas'}">Batalkan</button>` : ''}</span></li>`).join('') || '<li class="kosong">Tidak ada catatan untuk pilihan ini.</li>'}</ul>`);
+          <strong>${e.jenis === 'penjualan' || e.jenis === 'pemasukan' ? '+' : '−'}${angka(e.nilai)}</strong><span class="opsi">${e.jenis === 'penjualan' ? `<button data-act="cetak" data-id="${e.id}">Struk</button><button data-act="wa" data-id="${e.id}">WhatsApp</button>` : ''}${!e.batal && (pemilik() || e.kasir_id === S.user.id) ? `<button data-act="batal" data-id="${e.id}" data-v="${e.jenis === 'penjualan' ? 'transaksi' : 'kas'}">Batalkan</button>` : ''}</span></li>`).join('') || '<li class="kosong">Tidak ada catatan untuk pilihan ini.</li>'}</ul>`);
     };
   }
   function formKas(jenis) {
@@ -298,8 +313,8 @@
     const { d, hs } = S.lap;
     const sel = v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const b = jenis === 'harian' ? [['Tanggal', 'Transaksi', 'Item', 'Potong ayam', 'Penjualan', 'Pemasukan', 'Pengeluaran', 'Belanja', 'Sisa'], ...hs.map(h => [h.t, h.transaksi, h.porsi, h.ayam, h.penjualan, h.pemasukan, h.pengeluaran, h.belanja, h.sisa])]
-      : [['Tanggal', 'Jam', 'Jenis', 'Nomor', 'Nama', 'Potongan/Banyaknya', 'Qty', 'Harga', 'Diskon', 'Jumlah', 'Cara bayar', 'Keterangan', 'Dicatat oleh', 'Status'],
-        ...d.trx.flatMap(t => [...t.item.map(i => [t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, i.nama, i.potongan, i.qty, i.harga, 0, i.qty * i.harga, t.metode, t.catatan, nama(t.kasir_id), t.batal ? 'Batal' : 'Sah']), ...(t.diskon ? [[t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, 'Diskon', '', '', '', t.diskon, -t.diskon, t.metode, '', nama(t.kasir_id), t.batal ? 'Batal' : 'Sah']] : [])]),
+      : [['Tanggal', 'Jam', 'Jenis', 'Nomor', 'Nama', 'Potongan/Banyaknya', 'Qty', 'Harga', 'Diskon', 'Jumlah', 'Cara bayar', 'Keterangan', 'Dicatat oleh', 'Status', 'Pelanggan', 'No. WhatsApp'],
+        ...d.trx.flatMap(t => [...t.item.map(i => [t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, i.nama, i.potongan, i.qty, i.harga, 0, i.qty * i.harga, t.metode, t.catatan, nama(t.kasir_id), t.batal ? 'Batal' : 'Sah', t.pelanggan, t.telepon || '']), ...(t.diskon ? [[t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, 'Diskon', '', '', '', t.diskon, -t.diskon, t.metode, '', nama(t.kasir_id), t.batal ? 'Batal' : 'Sah']] : [])]),
         ...d.kas.map(k => [k.tanggal, jam(k.waktu), NAMA_JENIS[k.jenis], '', k.kategori, k.banyaknya, '', '', '', k.jenis === 'pemasukan' ? k.jumlah : -k.jumlah, k.metode, k.keterangan, nama(k.kasir_id), k.batal ? 'Batal' : 'Sah'])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + b.map(x => x.map(sel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = `mumtaz-${jenis}-${S.dari}-sampai-${S.sampai}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -393,7 +408,7 @@
     buang(e) { S.simpanan.splice(e.dataset.i, 1); lokal.set('simpanan', S.simpanan); gambarNota(); S.simpanan.length ? A['lihat-simpanan']() : tutup(); },
     bayar() { halBayar(); }, metode(e) { S.bayar.metode = e.dataset.v; halBayar(); },
     cepat(e) { S.bayar.dibayar = +e.dataset.v; dlg.querySelector('[name=dibayar]').value = angka(S.bayar.dibayar); hitungBayar(); },
-    cetak(e) { cetak(S.trx[e.dataset.id]); }, wa(e) { kirimWA(S.trx[e.dataset.id]); },
+    cetak(e) { cetak(S.trx[e.dataset.id]); }, wa(e) { const t = S.trx[e.dataset.id]; buka(`<h2>Kirim struk</h2><p>${esc(t.nomor)}, ${rp(t.total)}</p>${formWA(t)}<button data-act="tutup">Tutup</button>`, 'kecil'); },
     'hari-geser'(e) { S.tanggal = geser(S.tanggal, +e.dataset.v); tampil(); },
     'lihat-hari'(e) { S.tanggal = e.dataset.v; S.hal = 'hari'; tampil(); },
     saring(e) { S.saring = e.dataset.v; tampil(true); }, catat(e) { formKas(e.dataset.v); },
@@ -404,6 +419,12 @@
     async 'arsip-menu'(e) { if (e.dataset.yakin) { await D.simpanMenu({ id: e.dataset.id, arsip: true }); tutup(); toast('Menu dihapus. Penjualan lamanya tetap tersimpan.'); tampil(true); } else { e.dataset.yakin = 1; e.textContent = 'Yakin hapus?'; } }
   };
   const F = {
+    wa(f) {
+      const v = f.telepon.value.trim(), n = nomorWA(v), t = S.trx[f.dataset.id];
+      if (v && !n) throw new Error('Nomor WhatsApp belum benar. Contoh: 0857 1234 5678');
+      // api.whatsapp.com dipakai karena wa.me kadang merusak emoji di komputer
+      window.open('https://api.whatsapp.com/send?' + (n ? 'phone=' + n + '&' : '') + 'text=' + encodeURIComponent(teksWA({ ...t, telepon: v })), '_blank', 'noopener');
+    },
     async 'masuk-kode'(f) { const u = await D.masukKode(f.kode.value.trim()); if (u) { S.hal = 'kasir'; await mulai(); } },
     async kode(f) {
       const a = S.akun.find(x => x.id === f.dataset.id), n = a ? a.nama : f.nama.value.trim(), k = f.kode.value.trim();
@@ -413,7 +434,9 @@
     async masuk(f) { const u = await D.masuk(f.email.value.trim(), f.sandi.value); if (u) await mulai(); },
     async bayar(f) {
       if ($('#b-ok').disabled) return; const b = S.bayar;
+      const telepon = b.telepon.trim(); if (telepon && !nomorWA(telepon)) throw new Error('Nomor WhatsApp belum benar. Contoh: 0857 1234 5678');
       const t = await D.jual({ ...b, tipe: S.tipe, items: S.pesanan.map(i => ({ menu_id: i.menu_id, potongan: i.potongan, qty: i.qty })) });
+      if (!t.telepon) t.telepon = telepon;
       S.pesanan = []; S.bayar = null; $('#nota').classList.remove('buka'); gambarNota(); selesai(t); muatSisa().catch(() => {});
     },
     simpanan(f) { S.simpanan.push({ label: f.label.value, tipe: S.tipe, isi: S.pesanan }); lokal.set('simpanan', S.simpanan); S.pesanan = []; S.bayar = null; tutup(); $('#nota').classList.remove('buka'); gambarNota(); toast('Pesanan disimpan'); },

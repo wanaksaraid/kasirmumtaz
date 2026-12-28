@@ -5,9 +5,11 @@ window.KASIR_CONFIG = {
   SUPABASE_URL: 'https://nghhgsdesffhqkwtmuzb.supabase.co',
   SUPABASE_KEY: 'sb_publishable_v2qoFoySbfI1jq8Eg4R9sw_QhWo8tXa',
 
-  // Tampil di struk
+  // Tampil di struk cetak dan struk WhatsApp
   NAMA_USAHA: 'Mumtaz Chicken',
   ALAMAT: 'Jl. Karang Jalak, Sunyaragi, Kec. Kesambi, Kota Cirebon, Jawa Barat',
   TELEPON: '0819-1100-2629',
-  INSTAGRAM: '@mumtazchicken.crb'
+  INSTAGRAM: '@mumtazchicken.crb',
+  STORE: 'Karang Jalak, Cirebon',
+  JARGON: 'Bukan Chicken Biasa!'
 };
