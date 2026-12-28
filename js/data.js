@@ -9,10 +9,18 @@
 
   /* ================= SUPABASE ================= */
   function sumberSupabase() {
-    const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+    let token = null, memori = null;
+    const simpanToken = t => { token = memori = t; try { t ? localStorage.setItem('kasir-sesi', t) : localStorage.removeItem('kasir-sesi'); } catch (e) { /* tetap jalan sampai halaman ditutup */ } };
+    try { token = localStorage.getItem('kasir-sesi'); } catch (e) { token = memori; }
+    // Kasir berkode dikenali database lewat header ini
+    const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { global: { fetch: (url, o = {}) => {
+      const h = new Headers(o.headers); if (token && String(url).includes('/rest/v1/')) h.set('x-sesi-kasir', token);
+      return fetch(url, { ...o, headers: h });
+    } } });
     const ok = r => {
       if (r.error) {
         const m = r.error.message || '';
+        if (token && /belum aktif/.test(m)) throw new Error('Waktu masuk sudah habis. Keluar, lalu masukkan kode lagi. Pesananmu tetap tersimpan.');
         throw new Error(/fetch|network/i.test(m) ? 'Tidak tersambung ke internet. Data belum tersimpan, coba lagi.' : m);
       }
       return r.data;
@@ -28,18 +36,28 @@
     };
     return {
       demo: false,
+      pakaiKode: () => !!token,
+      async masukKode(kode) {
+        await sb.auth.signOut({ scope: 'local' }); simpanToken(null);
+        const r = await sb.rpc('masuk_kode', { p_kode: kode });
+        if (r.error && r.error.code === 'PGRST202') throw new Error('Masuk pakai kode belum aktif. Jalankan schema.sql terbaru di Supabase dulu.');
+        const h = ok(r); if (!h.token) throw new Error(h.pesan);
+        simpanToken(h.token); return this.user();
+      },
       async user() {
+        if (token) { const p = ok(await sb.rpc('akun_saya')); if (!p) simpanToken(null); return p; }
         const { data } = await sb.auth.getSession();
         if (!data.session) return null;
         const p = ok(await sb.from('profil').select('*').eq('id', data.session.user.id).maybeSingle());
         return p || { id: data.session.user.id, nama: data.session.user.email, peran: 'kasir', aktif: false };
       },
       async masuk(email, sandi) {
+        simpanToken(null);
         const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
         if (error) throw new Error(/invalid login/i.test(error.message) ? 'Email atau kata sandi salah.' : /fetch|network/i.test(error.message) ? 'Tidak tersambung ke internet. Coba lagi.' : error.message);
         return this.user();
       },
-      keluar: () => sb.auth.signOut({ scope: 'local' }),
+      async keluar() { if (token) { await sb.rpc('keluar_kode'); simpanToken(null); } else await sb.auth.signOut({ scope: 'local' }); },
       menu: async () => ok(await sb.from('menu').select('*').eq('arsip', false).order('urutan')),
       simpanMenu: async m => { ok(m.id ? await sb.from('menu').update(m).eq('id', m.id) : await sb.from('menu').insert(m)); },
       jual: async p => {
@@ -62,7 +80,10 @@
       tutupLaci: async (fisik, catatan) => { ok(await sb.rpc('tutup_laci', { p_fisik: fisik, p_catatan: catatan })); },
       akun: async () => ok(await sb.from('profil').select('*').order('dibuat')),
       aturAkun: async a => { ok(await sb.rpc('atur_akun', { p_id: a.id, p_nama: a.nama, p_peran: a.peran, p_aktif: a.aktif })); },
+      aturKode: async (id, nama, kode) => { ok(await sb.rpc('atur_kode', { p_id: id, p_nama: nama, p_kode: kode })); },
       pantau(cb) {
+        // Update langsung hanya untuk akun email, kasir berkode memeriksa tiap 30 detik
+        if (token) { const t = setInterval(() => { if (!document.hidden) cb('transaksi'); }, 30000); return () => clearInterval(t); }
         const k = sb.channel('kasir');
         ['transaksi', 'kas', 'stok', 'menu'].forEach(table => k.on('postgres_changes', { event: '*', schema: 'public', table }, () => cb(table)));
         k.subscribe();
@@ -73,7 +94,7 @@
 
   /* ================= DATA CONTOH ================= */
   function sumberContoh() {
-    const KUNCI = 'kasir-mumtaz-contoh-v1';
+    const KUNCI = 'kasir-mumtaz-contoh-v2';
     const E3 = ['Dada', 'Paha Atas', 'Paha Bawah'], E4 = ['Sayap', ...E3];
     const MENU = [
       ['Paket Hemat 1', 'Menu Paketan', '1 ayam + nasi', 10000, ['Sayap'], 'hemat1'],
@@ -84,7 +105,11 @@
       ['Spicy 2', 'Special Sauce', 'Ayam + nasi + spicy sauce', 15000, E3, 'spicy'],
       ['Chicken Gulai', 'Special Sauce', 'Ayam + nasi + gulai sauce', 15000, ['Sayap'], 'gulai'],
       ['Blackpepper', 'Special Sauce', 'Ayam + nasi + blackpepper', 15000, E4, 'blackpepper'],
-      ['Paket Kebuli', 'Spesial Menu', 'Ayam + nasi kebuli + sambal + acar', 15000, E4, 'kebuli']
+      ['Paket Kebuli', 'Spesial Menu', 'Ayam + nasi kebuli + sambal + acar', 15000, E4, 'kebuli'],
+      ['Ayam Original', 'Ala Carte', '', 9000, E3, ''], ['Ayam Original Sayap', 'Ala Carte', '', 7000, ['Sayap'], ''],
+      ['Ayam Geprek', 'Ala Carte', '', 10000, E3, ''], ['Ayam Geprek Sayap', 'Ala Carte', '', 8000, ['Sayap'], ''], ['Nasi', 'Ala Carte', '', 3000, [], ''],
+      ['Le Minerale', 'Minuman', '', 3500, [], ''], ['Nutrisari', 'Minuman', '', 3500, [], ''], ['Good Day', 'Minuman', '', 4000, [], ''],
+      ['Tea Jus', 'Minuman', '', 2000, [], ''], ['Putih Dingin', 'Minuman', '', 1000, [], ''], ['Es Teh', 'Minuman', '', 3000, [], '']
     ].map((m, i) => ({ id: 'm' + (i + 1), nama: m[0], kategori: m[1], isi: m[2], harga: m[3], potongan: m[4], foto: m[5], tersedia: true, arsip: false, urutan: (i + 1) * 10 }));
 
     function benih() {
@@ -133,7 +158,8 @@
     const aku = () => db.akun.find(a => a.id === db.sesi);
     const kini = () => new Date().toISOString();
     return {
-      demo: true,
+      demo: true, pakaiKode: () => false,
+      async aturKode(id, nama) { if (!id) db.akun.push({ id: uid(), nama, email: null, peran: 'kasir', aktif: true }); tulis(); },
       akunContoh: () => salin(db.akun.filter(a => a.aktif)),
       ulang() { const s = db.sesi; db = benih(); db.sesi = s; tulis(); },
       async user() { return aku() ? salin(aku()) : null; },

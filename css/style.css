@@ -28,6 +28,13 @@ input[type=checkbox],input[type=radio]{accent-color:var(--daun);width:20px;heigh
 .minus{color:var(--merah)}
 .tipis,.tipis b{color:var(--merah)!important}
 
+.sandi{display:block;position:relative;margin-top:5px}.sandi input{margin:0!important;padding-right:54px!important}
+.sandi button{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;min-height:40px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--redup)}
+.sandi svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.sandi [aria-pressed=true] .coret{display:none}
+.kode{letter-spacing:.2em}
+.polos{opacity:.18;padding:22px}.atur .polos{padding:10px}
+.fotos label>span{display:grid;place-items:center;height:62px;border:2px solid var(--garis);border-radius:8px;font-size:12px;text-align:center}.fotos :checked+span{border-color:var(--oranye);background:#fff3d9}.fotos :focus-visible+span{outline:3px solid var(--oranye)}
+
 /* masuk */
 .masuk{min-height:100dvh;display:grid;grid-template-columns:1.15fr 1fr}
 .masuk-kiri{position:relative;overflow:hidden;background:var(--hijau);color:#fff;padding:7vmin}
@@ -175,7 +182,7 @@ fieldset{border:0;padding:0;min-width:0}
 .stok>.utama{grid-column:1/-1;justify-self:start;min-width:220px;min-height:52px}
 .atur li{display:grid;grid-template-columns:76px 1fr auto auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--muda)}
 .atur img{width:76px;height:62px;object-fit:contain}.atur small{display:block}.atur .opsi{min-width:220px}.habis img,.habis b{filter:grayscale(1);opacity:.55}
-.atur.akun li{display:block}.akun form{display:grid;grid-template-columns:1fr 160px auto auto;gap:4px 14px;align-items:end}.akun small{grid-column:1/-1}
+.atur.akun li{display:block}.akun form{display:grid;grid-template-columns:1fr 160px auto auto;gap:4px 14px;align-items:end}.akun small{grid-column:1/3;align-self:center}.akun small+button{grid-column:3/-1}
 .saklar{display:flex;align-items:center;gap:8px;min-height:46px}
 .cara-akun ol{list-style:decimal;padding-left:22px;max-width:65ch}.cara-akun li{padding:3px 0}
 .cek{display:grid;grid-template-columns:1fr 1fr;gap:4px}.cek legend,.fotos legend{font-size:14px;font-weight:600;margin-bottom:4px}
@@ -200,7 +207,7 @@ fieldset{border:0;padding:0;min-width:0}
   .hitungan dd{font-size:17px}.hitungan .sama dd{font-size:34px}
   .buku li:not(.kosong){grid-template-columns:46px 1fr auto;gap:4px 10px}.buku .opsi{grid-column:2/-1;justify-content:flex-start}
   .atur li{grid-template-columns:64px 1fr auto}.atur img{width:64px}.atur .opsi{grid-column:2/-1;justify-content:flex-start}
-  .akun form{grid-template-columns:1fr 1fr}.akun form label:first-child{grid-column:1/-1}.akun form button{grid-column:1/-1}
+  .akun form{grid-template-columns:1fr 1fr}.akun form label:first-child{grid-column:1/-1}.akun form button,.akun form small{grid-column:1/-1}
   .stok{grid-template-columns:1fr 1fr;gap:24px 16px}.stok label{font-size:13px}.stok fieldset{align-content:space-between}
   .catat button{flex:1 1 40%}.saring .pilihan button{flex:none}
   #toast{bottom:calc(146px + env(safe-area-inset-bottom))}

@@ -25,7 +25,7 @@
   const S = {
     user: null, hal: 'kasir', menu: [], akun: [], tanggal: tgl(),
     pesanan: lokal.get('pesanan', []), tipe: 'Bawa pulang', simpanan: lokal.get('simpanan', []),
-    sisa: {}, saring: 'semua', orang: '', dari: geser(tgl(), -6), sampai: tgl(), bayar: null, trx: {}, lap: null
+    sisa: {}, saring: 'semua', orang: '', dari: geser(tgl(), -6), sampai: tgl(), bayar: null, trx: {}, lap: null, caraMasuk: lokal.get('cara-masuk', 'kode')
   };
   const pemilik = () => S.user && S.user.peran === 'pemilik';
   const nama = id => (S.akun.find(a => a.id === id) || {}).nama || 'Akun terhapus';
@@ -42,8 +42,12 @@
   const halamanku = () => HAL.filter(h => !h[2] || pemilik());
 
   const foto = f => /^data:image\//.test(f) ? esc(f) : FOTO.includes(f) ? `assets/menu/${f}.webp` : 'assets/logo-hijau.png';
+  const polos = f => f ? '' : ' class="polos"';
   const tag = (harga, nm) => `<span class="tag"><b>${ribu(harga)}</b><i>${esc(nm)}</i></span>`;
   const pilihan = (nm, opsi, kini, act) => `<div class="pilihan" role="group" aria-label="${nm}">${opsi.map(o => `<button type="button" data-act="${act}" data-v="${esc(o)}" aria-pressed="${o === kini}">${esc(o)}</button>`).join('')}</div>`;
+
+  const MATA = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  const sandi = (label, attr) => `<label>${label}<span class="sandi"><input type="password" required ${attr}><button type="button" data-act="lihat-sandi" aria-label="Tampilkan ${label.toLowerCase()}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${MATA}<path class="coret" d="M4 20 20 4"/></svg></button></span></label>`;
 
   function toast(t, gagal) {
     const e = pesan; e.textContent = t; e.className = 'tampil' + (gagal ? ' gagal' : '');
@@ -61,8 +65,10 @@
     app.innerHTML = `<section class="masuk-kiri"><img src="assets/logo-putih.png" alt="" width="389" height="419"><h1>Mumtaz<br>Chicken</h1><p>Segar Bahannya, Mumtaz Rasanya</p><img class="ayam" src="assets/ayam.webp" alt=""></section>
       <section class="masuk-kanan">${D.demo ? `<div class="form"><h2>Coba kasirnya</h2><p>Database belum disambungkan, jadi yang tampil data contoh. Pilih akun untuk masuk.</p>
         ${D.akunContoh().map(a => `<button class="akun-contoh" data-act="masuk-contoh" data-id="${a.id}"><b>${esc(a.nama)}</b><span>${a.peran === 'pemilik' ? 'Semua halaman, termasuk laporan dan menu' : 'Jualan, catatan, stok, dan tutup kas'}</span></button>`).join('')}</div>`
-      : `<form class="form" data-form="masuk"><h2>Masuk kasir</h2><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Kata sandi<input name="sandi" type="password" autocomplete="current-password" required></label>
-        <p class="salah" role="alert">${esc(pesan)}</p><button class="utama">Masuk</button></form>`}</section>`;
+      : S.caraMasuk === 'email' ? `<form class="form" data-form="masuk"><h2>Masuk pemilik</h2><label>Email<input name="email" type="email" autocomplete="username" required></label>${sandi('Kata sandi', 'name="sandi" autocomplete="current-password"')}
+        <p class="salah" role="alert">${esc(pesan)}</p><button class="utama">Masuk</button><button type="button" data-act="cara-masuk" data-v="kode">Masuk pakai kode kasir</button></form>`
+      : `<form class="form" data-form="masuk-kode"><h2>Masuk kasir</h2>${sandi('Kode kasir', 'name="kode" class="besar kode" inputmode="numeric" maxlength="8" autocomplete="off"')}
+        <p class="salah" role="alert">${esc(pesan)}</p><button class="utama">Masuk</button><button type="button" data-act="cara-masuk" data-v="email">Masuk sebagai pemilik</button></form>`}</section>`;
   }
 
   /* ============ KERANGKA ============ */
@@ -97,7 +103,7 @@
     kerangka(`<div class="jualan"><div class="papan">${kat.map(k => {
       const ms = S.menu.filter(m => m.kategori === k), spesial = /spesial/i.test(k);
       return `<section class="${spesial ? 'spesial' : ''}"><h2>${esc(k)}</h2><div class="daftar">${ms.map(m => `<button class="sajian" data-act="pilih" data-id="${m.id}" ${m.tersedia ? '' : 'disabled'}>
-        <img src="${foto(m.foto)}" alt="" loading="lazy"><span class="ket">${tag(m.harga, m.nama)}<strong>${esc(m.isi)}</strong><small>${m.tersedia ? esc(m.potongan.join('/')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
+        <img src="${foto(m.foto)}" alt="" loading="lazy"${polos(m.foto)}><span class="ket">${tag(m.harga, m.nama)}<strong>${esc(m.isi)}</strong><small>${m.tersedia ? esc(m.potongan.join('/')) : 'Habis'}</small></span><em class="hitung"></em></button>`).join('')}</div></section>`;
     }).join('') || '<p class="kosong">Belum ada menu. Pemilik bisa menambahkannya di halaman Menu.</p>'}</div>
       <aside class="nota" id="nota"></aside></div><button class="buka-nota" data-act="buka-nota"></button>`);
     gambarNota();
@@ -117,8 +123,8 @@
   function gambarTotal() {
     lokal.set('pesanan', S.pesanan);
     const q = jumlah(S.pesanan, i => i.qty), t = totalPesanan();
-    $('.nota-bawah p span').textContent = q + ' porsi'; $('.nota-bawah p b').textContent = rp(t);
-    const b = $('.buka-nota'); b.innerHTML = `<span>${q} porsi</span><b>${rp(t)}</b><i>Lihat pesanan</i>`; b.hidden = !q && !S.simpanan.length;
+    $('.nota-bawah p span').textContent = q + ' item'; $('.nota-bawah p b').textContent = rp(t);
+    const b = $('.buka-nota'); b.innerHTML = `<span>${q} item</span><b>${rp(t)}</b><i>Lihat pesanan</i>`; b.hidden = !q && !S.simpanan.length;
     if (!q && S.simpanan.length) b.innerHTML = `<i>${S.simpanan.length} pesanan disimpan</i>`;
     document.querySelectorAll('.sajian').forEach(e => { const c = jumlah(S.pesanan.filter(i => i.menu_id === e.dataset.id), i => i.qty); e.querySelector('.hitung').textContent = c || ''; });
   }
@@ -184,12 +190,12 @@
   /* ============ PERHITUNGAN ============ */
   function ringkas({ trx, kas }) {
     const v = trx.filter(t => !t.batal), k = kas.filter(x => !x.batal), j = n => jumlah(k.filter(x => x.jenis === n), x => x.jumlah);
-    const r = { penjualan: jumlah(v, t => t.total), pemasukan: j('pemasukan'), pengeluaran: j('pengeluaran'), belanja: j('belanja'), transaksi: v.length, porsi: 0, menu: {}, jam: {}, metode: {}, kasir: {} };
+    const r = { penjualan: jumlah(v, t => t.total), pemasukan: j('pemasukan'), pengeluaran: j('pengeluaran'), belanja: j('belanja'), transaksi: v.length, porsi: 0, ayam: 0, menu: {}, jam: {}, metode: {}, kasir: {} };
     r.sisa = r.penjualan + r.pemasukan - r.pengeluaran - r.belanja;
     const org = id => r.kasir[id] = r.kasir[id] || { id, transaksi: 0, porsi: 0, penjualan: 0, kas: 0 };
     v.forEach(t => {
       const q = jumlah(t.item, i => i.qty), o = org(t.kasir_id), h = jamKe(t.waktu);
-      r.porsi += q; o.transaksi++; o.porsi += q; o.penjualan += t.total;
+      r.porsi += q; r.ayam += jumlah(t.item.filter(i => i.potongan), i => i.qty); o.transaksi++; o.porsi += q; o.penjualan += t.total;
       r.jam[h] = (r.jam[h] || 0) + q; r.metode[t.metode] = (r.metode[t.metode] || 0) + t.total;
       t.item.forEach(i => { const m = r.menu[i.nama] = r.menu[i.nama] || { nama: i.nama, id: i.menu_id, qty: 0, total: 0 }; m.qty += i.qty; m.total += i.qty * i.harga; });
     });
@@ -198,8 +204,8 @@
     return r;
   }
   const hitungan = r => `<dl class="hitungan"><div><dt>Penjualan</dt><dd>${rp(r.penjualan)}</dd></div><div class="plus"><dt>Pemasukan lain</dt><dd>${rp(r.pemasukan)}</dd></div><div class="min"><dt>Pengeluaran</dt><dd>${rp(r.pengeluaran)}</dd></div><div class="min"><dt>Belanja</dt><dd>${rp(r.belanja)}</dd></div><div class="sama"><dt>Sisa uang</dt><dd>${rp(r.sisa)}</dd></div></dl>`;
-  const terlaris = r => { const mx = r.menu[0] ? r.menu[0].qty : 1; return r.menu.length ? `<ol class="laris">${r.menu.map(m => { const a = S.menu.find(x => x.id === m.id); return `<li><img src="${foto(a ? a.foto : '')}" alt=""><div><b>${esc(m.nama)}</b><span class="batang"><i style="width:${m.qty / mx * 100}%"></i></span></div><strong>${m.qty} porsi</strong><small>${rp(m.total)}</small></li>`; }).join('')}</ol>` : '<p class="kosong">Belum ada penjualan.</p>'; };
-  const tabelKasir = r => r.kasir.length ? `<div class="geser"><table><thead><tr><th>Kasir</th><th class="n">Transaksi</th><th class="n">Porsi</th><th class="n">Penjualan</th><th class="n">Catatan kas</th></tr></thead><tbody>${r.kasir.map(k => `<tr><td>${esc(nama(k.id))}</td><td class="n">${k.transaksi}</td><td class="n">${k.porsi}</td><td class="n">${rp(k.penjualan)}</td><td class="n">${k.kas}</td></tr>`).join('')}</tbody></table></div>` : '<p class="kosong">Belum ada yang mencatat.</p>';
+  const terlaris = r => { const mx = r.menu[0] ? r.menu[0].qty : 1; return r.menu.length ? `<ol class="laris">${r.menu.map(m => { const a = S.menu.find(x => x.id === m.id); return `<li><img src="${foto(a ? a.foto : '')}" alt=""><div><b>${esc(m.nama)}</b><span class="batang"><i style="width:${m.qty / mx * 100}%"></i></span></div><strong>${m.qty}x</strong><small>${rp(m.total)}</small></li>`; }).join('')}</ol>` : '<p class="kosong">Belum ada penjualan.</p>'; };
+  const tabelKasir = r => r.kasir.length ? `<div class="geser"><table><thead><tr><th>Kasir</th><th class="n">Transaksi</th><th class="n">Item</th><th class="n">Penjualan</th><th class="n">Catatan kas</th></tr></thead><tbody>${r.kasir.map(k => `<tr><td>${esc(nama(k.id))}</td><td class="n">${k.transaksi}</td><td class="n">${k.porsi}</td><td class="n">${rp(k.penjualan)}</td><td class="n">${k.kas}</td></tr>`).join('')}</tbody></table></div>` : '<p class="kosong">Belum ada yang mencatat.</p>';
   const pilihTanggal = () => pemilik() ? `<div class="tgl"><button data-act="hari-geser" data-v="-1" aria-label="Hari sebelumnya">‹</button><input type="date" data-ubah="tanggal" value="${S.tanggal}" max="${tgl()}" aria-label="Tanggal"><button data-act="hari-geser" data-v="1" aria-label="Hari berikutnya" ${S.tanggal >= tgl() ? 'disabled' : ''}>›</button></div>` : `<p class="tgl-teks">${hari(S.tanggal)}</p>`;
 
   async function halHari() {
@@ -208,9 +214,9 @@
       const r = ringkas(d), sisa = hitungSisa(st, d.trx), hs = Object.keys(r.jam).map(Number), a = Math.min(8, ...hs), z = Math.max(16, ...hs), mx = Math.max(1, ...Object.values(r.jam));
       const js = []; for (let i = a; i <= z; i++) js.push(i);
       kerangka(kepala(S.tanggal === tgl() ? 'Hari ini' : hari(S.tanggal, { weekday: 'long', day: 'numeric', month: 'long' }), pilihTanggal()) +
-        `<p class="inti"><b>${r.porsi}</b> porsi terjual dari ${r.transaksi} transaksi${r.transaksi ? `, rata-rata ${rp(r.penjualan / r.transaksi)} per transaksi` : ''}.</p>${hitungan(r)}
+        `<p class="inti"><b>${r.porsi}</b> item terjual (${angka(r.ayam)} potong ayam) dari ${r.transaksi} transaksi${r.transaksi ? `, rata-rata ${rp(r.penjualan / r.transaksi)} per transaksi` : ''}.</p>${hitungan(r)}
         <div class="kolom"><section><h2>Menu terlaris</h2>${terlaris(r)}</section>
-        <div><section><h2>Porsi terjual per jam</h2><div class="jam" role="img" aria-label="${esc(js.map(i => `jam ${i}: ${r.jam[i] || 0} porsi`).join(', '))}">${js.map(i => `<div><b>${r.jam[i] || ''}</b><i style="height:${(r.jam[i] || 0) / mx * 120}px"></i><span>${String(i).padStart(2, '0')}</span></div>`).join('')}</div></section>
+        <div><section><h2>Item terjual per jam</h2><div class="jam" role="img" aria-label="${esc(js.map(i => `jam ${i}: ${r.jam[i] || 0} item`).join(', '))}">${js.map(i => `<div><b>${r.jam[i] || ''}</b><i style="height:${(r.jam[i] || 0) / mx * 120}px"></i><span>${String(i).padStart(2, '0')}</span></div>`).join('')}</div></section>
         <section><h2>Cara bayar</h2><ul class="cara">${['Tunai', 'QRIS', 'Transfer'].map(m => `<li><span>${m}</span><b>${rp(r.metode[m] || 0)}</b></li>`).join('')}</ul></section>
         <section><h2>Sisa ayam</h2>${Object.keys(sisa).length ? `<ul class="cara">${Object.values(sisa).map(s => `<li><span>${esc(s.potongan)}</span><b>${s.sisa === null ? 'Stok belum diisi' : s.sisa + ' potong'}</b></li>`).join('')}</ul>` : '<p class="kosong">Stok hari ini belum diisi. Isi di halaman Stok ayam.</p>'}</section></div></div>
         <section><h2>Siapa yang mencatat</h2>${tabelKasir(r)}</section>`);
@@ -282,16 +288,16 @@
       const pre = [['7 hari', geser(tgl(), -6)], ['30 hari', geser(tgl(), -29)], ['Bulan ini', tgl().slice(0, 8) + '01']];
       kerangka(kepala('Laporan', `<div class="unduh"><button data-act="csv" data-v="harian">Unduh harian</button><button data-act="csv" data-v="rinci">Unduh rincian</button></div>`) +
         `<div class="saring"><div class="pilihan">${pre.map(p => `<button data-act="rentang" data-v="${p[1]}" aria-pressed="${S.dari === p[1] && S.sampai === tgl()}">${p[0]}</button>`).join('')}</div><label>Dari <input type="date" data-ubah="dari" value="${S.dari}" max="${S.sampai}"></label><label>Sampai <input type="date" data-ubah="sampai" value="${S.sampai}" min="${S.dari}" max="${tgl()}"></label></div>
-        <p class="inti"><b>${angka(r.porsi)}</b> porsi terjual dari ${angka(r.transaksi)} transaksi${buka ? `, rata-rata ${rp(r.penjualan / buka)} per hari buka` : ''}.</p>${hitungan(r)}
+        <p class="inti"><b>${angka(r.porsi)}</b> item terjual (${angka(r.ayam)} potong ayam) dari ${angka(r.transaksi)} transaksi${buka ? `, rata-rata ${rp(r.penjualan / buka)} per hari buka` : ''}.</p>${hitungan(r)}
         <section><h2>Pendapatan harian</h2><div class="geser"><div class="jam harian" role="img" aria-label="Grafik penjualan per hari, angkanya ada di tabel di bawah">${hs.map(h => `<div title="${hari(h.t)}: ${rp(h.penjualan)}"><b>${hs.length <= 14 && h.penjualan ? Math.round(h.penjualan / 1000) + 'K' : ''}</b><i style="height:${h.penjualan / mx * 150}px"></i><span>${hs.length <= 31 ? +h.t.slice(8) : ''}</span></div>`).join('')}</div></div>
-        <div class="geser"><table><thead><tr><th>Tanggal</th><th class="n">Porsi</th><th class="n">Penjualan</th><th class="n">Pemasukan</th><th class="n">Pengeluaran</th><th class="n">Belanja</th><th class="n">Sisa</th></tr></thead><tbody>${[...hs].reverse().map(h => `<tr><td><button class="tautan" data-act="lihat-hari" data-v="${h.t}">${hari(h.t, { weekday: 'short', day: 'numeric', month: 'short' })}</button></td><td class="n">${h.porsi}</td><td class="n">${angka(h.penjualan)}</td><td class="n">${angka(h.pemasukan)}</td><td class="n">${angka(h.pengeluaran)}</td><td class="n">${angka(h.belanja)}</td><td class="n ${h.sisa < 0 ? 'minus' : ''}"><b>${h.sisa < 0 ? '−' : ''}${angka(Math.abs(h.sisa))}</b></td></tr>`).join('')}</tbody></table></div></section>
+        <div class="geser"><table><thead><tr><th>Tanggal</th><th class="n">Item</th><th class="n">Penjualan</th><th class="n">Pemasukan</th><th class="n">Pengeluaran</th><th class="n">Belanja</th><th class="n">Sisa</th></tr></thead><tbody>${[...hs].reverse().map(h => `<tr><td><button class="tautan" data-act="lihat-hari" data-v="${h.t}">${hari(h.t, { weekday: 'short', day: 'numeric', month: 'short' })}</button></td><td class="n">${h.porsi}</td><td class="n">${angka(h.penjualan)}</td><td class="n">${angka(h.pemasukan)}</td><td class="n">${angka(h.pengeluaran)}</td><td class="n">${angka(h.belanja)}</td><td class="n ${h.sisa < 0 ? 'minus' : ''}"><b>${h.sisa < 0 ? '−' : ''}${angka(Math.abs(h.sisa))}</b></td></tr>`).join('')}</tbody></table></div></section>
         <div class="kolom"><section><h2>Menu terlaris</h2>${terlaris(r)}</section><section><h2>Per kasir</h2>${tabelKasir(r)}</section></div>`);
     };
   }
   function csv(jenis) {
     const { d, hs } = S.lap;
     const sel = v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const b = jenis === 'harian' ? [['Tanggal', 'Transaksi', 'Porsi', 'Penjualan', 'Pemasukan', 'Pengeluaran', 'Belanja', 'Sisa'], ...hs.map(h => [h.t, h.transaksi, h.porsi, h.penjualan, h.pemasukan, h.pengeluaran, h.belanja, h.sisa])]
+    const b = jenis === 'harian' ? [['Tanggal', 'Transaksi', 'Item', 'Potong ayam', 'Penjualan', 'Pemasukan', 'Pengeluaran', 'Belanja', 'Sisa'], ...hs.map(h => [h.t, h.transaksi, h.porsi, h.ayam, h.penjualan, h.pemasukan, h.pengeluaran, h.belanja, h.sisa])]
       : [['Tanggal', 'Jam', 'Jenis', 'Nomor', 'Nama', 'Potongan/Banyaknya', 'Qty', 'Harga', 'Diskon', 'Jumlah', 'Cara bayar', 'Keterangan', 'Dicatat oleh', 'Status'],
         ...d.trx.flatMap(t => [...t.item.map(i => [t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, i.nama, i.potongan, i.qty, i.harga, 0, i.qty * i.harga, t.metode, t.catatan, nama(t.kasir_id), t.batal ? 'Batal' : 'Sah']), ...(t.diskon ? [[t.tanggal, jam(t.waktu), 'Penjualan', t.nomor, 'Diskon', '', '', '', t.diskon, -t.diskon, t.metode, '', nama(t.kasir_id), t.batal ? 'Batal' : 'Sah']] : [])]),
         ...d.kas.map(k => [k.tanggal, jam(k.waktu), NAMA_JENIS[k.jenis], '', k.kategori, k.banyaknya, '', '', '', k.jenis === 'pemasukan' ? k.jumlah : -k.jumlah, k.metode, k.keterangan, nama(k.kasir_id), k.batal ? 'Batal' : 'Sah'])];
@@ -302,14 +308,14 @@
   /* ============ MENU & AKUN ============ */
   async function halMenu() {
     S.menu = await D.menu();
-    return () => kerangka(kepala('Menu', '<button class="utama" data-act="ubah-menu">Tambah menu</button>') + `<ul class="atur">${S.menu.map(m => `<li class="${m.tersedia ? '' : 'habis'}"><img src="${foto(m.foto)}" alt=""><div><b>${esc(m.nama)}</b><small>${esc(m.kategori)}, ${esc(m.isi)}</small><small>${esc(m.potongan.join(', '))}</small></div><strong>${rp(m.harga)}</strong><span class="opsi"><button data-act="tersedia" data-id="${m.id}">${m.tersedia ? 'Tandai habis' : 'Tersedia lagi'}</button><button data-act="ubah-menu" data-id="${m.id}">Ubah</button></span></li>`).join('')}</ul>`);
+    return () => kerangka(kepala('Menu', '<button class="utama" data-act="ubah-menu">Tambah menu</button>') + `<ul class="atur">${S.menu.map(m => `<li class="${m.tersedia ? '' : 'habis'}"><img src="${foto(m.foto)}" alt=""${polos(m.foto)}><div><b>${esc(m.nama)}</b><small>${esc([m.kategori, m.isi].filter(Boolean).join(', '))}</small><small>${esc(m.potongan.join(', '))}</small></div><strong>${rp(m.harga)}</strong><span class="opsi"><button data-act="tersedia" data-id="${m.id}">${m.tersedia ? 'Tandai habis' : 'Tersedia lagi'}</button><button data-act="ubah-menu" data-id="${m.id}">Ubah</button></span></li>`).join('')}</ul>`);
   }
   function formMenu(m = {}) {
-    const f = m.foto || 'hemat1';
+    const f = m.foto || '';
     buka(`<form data-form="menu" data-id="${m.id || ''}"><h2>${m.id ? 'Ubah menu' : 'Tambah menu'}</h2><label>Nama<input name="nama" required maxlength="60" value="${esc(m.nama)}"></label><label>Harga (Rp)<input name="harga" class="uang" inputmode="numeric" required value="${m.harga ? angka(m.harga) : ''}"></label>
       <label>Kelompok<input name="kategori" list="kat" required maxlength="40" value="${esc(m.kategori)}"></label><datalist id="kat">${[...new Set(S.menu.map(x => x.kategori)), 'Minuman'].map(k => `<option value="${esc(k)}">`).join('')}</datalist><label>Isi paket<input name="isi" maxlength="100" value="${esc(m.isi)}"></label>
-      <fieldset class="cek"><legend>Potongan ayam. Kosongkan untuk minuman atau tambahan.</legend>${POTONGAN.map(p => `<label><input type="checkbox" name="potongan" value="${p}" ${(m.potongan || []).includes(p) ? 'checked' : ''}>${p}</label>`).join('')}</fieldset>
-      <fieldset class="fotos"><legend>Foto</legend>${/^data:/.test(f) ? `<label><input type="radio" name="foto" value="${esc(f)}" checked><img src="${esc(f)}" alt="Foto sekarang"></label>` : ''}${FOTO.map(x => `<label><input type="radio" name="foto" value="${x}" ${x === f ? 'checked' : ''}><img src="${foto(x)}" alt="${x}"></label>`).join('')}</fieldset><label>Atau unggah foto sendiri<input type="file" name="berkas" accept="image/*"></label>
+      <fieldset class="cek"><legend>Potongan ayam. Kosongkan untuk nasi dan minuman.</legend>${POTONGAN.map(p => `<label><input type="checkbox" name="potongan" value="${p}" ${(m.potongan || []).includes(p) ? 'checked' : ''}>${p}</label>`).join('')}</fieldset>
+      <fieldset class="fotos"><legend>Foto</legend><label><input type="radio" name="foto" value="" ${f ? '' : 'checked'}><span>Tanpa foto</span></label>${/^data:/.test(f) ? `<label><input type="radio" name="foto" value="${esc(f)}" checked><img src="${esc(f)}" alt="Foto sekarang"></label>` : ''}${FOTO.map(x => `<label><input type="radio" name="foto" value="${x}" ${x === f ? 'checked' : ''}><img src="${foto(x)}" alt="${x}"></label>`).join('')}</fieldset><label>Atau unggah foto sendiri<input type="file" name="berkas" accept="image/*"></label>
       <div class="aksi">${m.id ? '<button type="button" class="bahaya" data-act="arsip-menu" data-id="' + m.id + '">Hapus</button>' : ''}<button type="button" data-act="tutup">Batal</button><button class="utama">Simpan menu</button></div></form>`);
   }
   async function kecilkan(file) {
@@ -318,11 +324,16 @@
     const k = Math.min(1, 360 / Math.max(g.width, g.height)), c = document.createElement('canvas'); c.width = g.width * k; c.height = g.height * k;
     c.getContext('2d').drawImage(g, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return c.toDataURL('image/webp', .82);
   }
+  const kodeAcak = () => { let k; do { k = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); } while (/^(.)\1+$/.test(k) || '01234567890'.includes(k) || '09876543210'.includes(k)); return k; };
+  function formKode(a) {
+    buka(`<form data-form="kode" data-id="${a ? a.id : ''}"><h2>${a ? 'Ganti kode ' + esc(a.nama) : 'Tambah kasir'}</h2>${a ? '<p>Kode lama langsung tidak berlaku, dan kasirnya harus masuk lagi.</p>' : '<label>Nama kasir<input name="nama" required maxlength="60"></label>'}
+      <label>Kode masuk, 6 sampai 8 angka<input name="kode" class="besar kode" inputmode="numeric" pattern="[0-9]{6,8}" title="6 sampai 8 angka" maxlength="8" autocomplete="off" required value="${kodeAcak()}"></label><button type="button" data-act="acak-kode">Acak kode lain</button>
+      <div class="aksi"><button type="button" data-act="tutup">Batal</button><button class="utama">${a ? 'Ganti kode' : 'Tambah kasir'}</button></div></form>`, 'kecil');
+  }
   async function halAkun() {
     S.akun = await D.akun();
-    return () => kerangka(kepala('Akun kasir') + `<p class="inti">Setiap catatan menyimpan nama akun yang memasukkannya, jadi beri tiap kasir akun sendiri.</p>
-      <ul class="atur akun">${S.akun.map(a => `<li><form data-form="akun" data-id="${a.id}"><label>Nama<input name="nama" required maxlength="60" value="${esc(a.nama)}"></label><label>Peran<select name="peran" ${a.id === S.user.id ? 'disabled' : ''}><option value="kasir">Kasir</option><option value="pemilik" ${a.peran === 'pemilik' ? 'selected' : ''}>Pemilik</option></select></label><label class="saklar"><input type="checkbox" name="aktif" ${a.aktif ? 'checked' : ''} ${a.id === S.user.id ? 'disabled' : ''}>Boleh masuk</label><button>Simpan</button><small>${esc(a.email)}</small></form></li>`).join('')}</ul>
-      <section class="cara-akun"><h2>Menambah kasir baru</h2><ol><li>Buka Supabase, masuk ke Authentication, lalu Users.</li><li>Pilih Add user, isi email dan kata sandi kasir, centang Auto Confirm User.</li><li>Kembali ke halaman ini, isi namanya, centang Boleh masuk, lalu Simpan.</li></ol></section>`);
+    return () => kerangka(kepala('Akun kasir', '<button class="utama" data-act="tambah-kasir">Tambah kasir</button>') + `<p class="inti">Setiap catatan menyimpan nama akun yang memasukkannya, jadi beri tiap kasir kode sendiri. Kasir masuk cukup dengan kodenya, tanpa email.</p>
+      <ul class="atur akun">${S.akun.map(a => `<li><form data-form="akun" data-id="${a.id}"><label>Nama<input name="nama" required maxlength="60" value="${esc(a.nama)}"></label><label>Peran<select name="peran" ${a.id === S.user.id || !a.email ? 'disabled' : ''}><option value="kasir">Kasir</option><option value="pemilik" ${a.peran === 'pemilik' ? 'selected' : ''}>Pemilik</option></select></label><label class="saklar"><input type="checkbox" name="aktif" ${a.aktif ? 'checked' : ''} ${a.id === S.user.id ? 'disabled' : ''}>Boleh masuk</label><button>Simpan</button><small>${a.email ? 'Masuk pakai email ' + esc(a.email) : 'Masuk pakai kode'}</small>${a.peran === 'kasir' ? `<button type="button" data-act="ganti-kode" data-id="${a.id}">${a.email ? 'Beri kode' : 'Ganti kode'}</button>` : ''}</form></li>`).join('')}</ul>`);
   }
 
   /* ============ NAVIGASI ============ */
@@ -333,6 +344,7 @@
     if (!halamanku().some(h => h[0] === S.hal)) S.hal = 'kasir';
     if (!pemilik()) S.tanggal = tgl();
     try {
+      if (D.pakaiKode()) { if (!await D.user()) { S.user = null; if (lepas) lepas(); lepas = null; tutup(); return halMasuk('Waktu masuk sudah habis. Masukkan kode lagi.'); } if (g !== giliran) return; }
       if (S.hal === 'kasir') { halKasir(); await muatSisa(); return; }
       if (!diam) app.classList.add('memuat');
       const gambar = await PEMUAT[S.hal]();
@@ -359,8 +371,12 @@
 
   /* ============ AKSI ============ */
   const A = {
+    'lihat-sandi'(e) { const i = e.parentNode.querySelector('input'), buka = i.type === 'password'; i.type = buka ? 'text' : 'password'; e.setAttribute('aria-pressed', buka); i.focus(); },
+    'cara-masuk'(e) { S.caraMasuk = e.dataset.v; lokal.set('cara-masuk', S.caraMasuk); halMasuk(); app.querySelector('input').focus(); },
+    'tambah-kasir'() { formKode(); }, 'ganti-kode'(e) { formKode(S.akun.find(a => a.id === e.dataset.id)); },
+    'acak-kode'(e) { e.form.kode.value = kodeAcak(); },
     async 'masuk-contoh'(e) { await D.masuk(e.dataset.id); S.hal = 'kasir'; await mulai(); },
-    async keluar() { tutup(); await D.keluar(); if (lepas) lepas(); lepas = null; S.user = null; S.hal = 'kasir'; S.trx = {}; S.orang = ''; halMasuk(); },
+    async keluar() { tutup(); await D.keluar().catch(() => {}); if (lepas) lepas(); lepas = null; S.user = null; S.hal = 'kasir'; S.trx = {}; S.orang = ''; halMasuk(); },
     'ulang-contoh'() { D.ulang(); toast('Data contoh dikembalikan'); mulai(); },
     ke(e) { tutup(); S.hal = e.dataset.v; if (S.hal === 'hari' || S.hal === 'catatan' || S.hal === 'laci') S.tanggal = tgl(); tampil(); },
     lainnya() { buka(`<h2>${esc(S.user.nama)}</h2><div class="lain">${halamanku().slice(4).map(([k, n]) => `<button data-act="ke" data-v="${k}">${ikon(k)}${n}</button>`).join('')}</div><div class="dua"><button data-act="keluar">Keluar</button><button data-act="tutup">Tutup</button></div>`, 'kecil'); },
@@ -388,6 +404,12 @@
     async 'arsip-menu'(e) { if (e.dataset.yakin) { await D.simpanMenu({ id: e.dataset.id, arsip: true }); tutup(); toast('Menu dihapus. Penjualan lamanya tetap tersimpan.'); tampil(true); } else { e.dataset.yakin = 1; e.textContent = 'Yakin hapus?'; } }
   };
   const F = {
+    async 'masuk-kode'(f) { const u = await D.masukKode(f.kode.value.trim()); if (u) { S.hal = 'kasir'; await mulai(); } },
+    async kode(f) {
+      const a = S.akun.find(x => x.id === f.dataset.id), n = a ? a.nama : f.nama.value.trim(), k = f.kode.value.trim();
+      await D.aturKode(a ? a.id : null, n, k); tampil(true);
+      buka(`<div class="beres"><p>Kode untuk ${esc(n)}</p><b>${esc(k)}</b></div><p>Catat atau kirim kode ini ke kasirnya sekarang. Setelah ditutup, kodenya tidak bisa dilihat lagi, hanya bisa diganti.</p><button class="utama" data-act="tutup">Sudah dicatat</button>`, 'kecil');
+    },
     async masuk(f) { const u = await D.masuk(f.email.value.trim(), f.sandi.value); if (u) await mulai(); },
     async bayar(f) {
       if ($('#b-ok').disabled) return; const b = S.bayar;

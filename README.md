@@ -8,7 +8,7 @@ Sebelum disambungkan ke Supabase, website berjalan dalam **mode coba** dengan da
 ## 1. Siapkan Supabase
 
 1. Buat proyek baru di supabase.com. Pilih region Singapore supaya dekat.
-2. Buka **SQL Editor > New query**, tempel seluruh isi `supabase/schema.sql`, lalu **Run**. Tabel, aturan akses, dan 9 menu langsung terisi.
+2. Buka **SQL Editor > New query**, tempel seluruh isi `supabase/schema.sql`, lalu **Run**. Tabel, aturan akses, dan menunya langsung terisi.
 3. Buka **Authentication > Sign In / Providers**, matikan **Allow new users to sign up**. Dengan begitu hanya kamu yang bisa membuat akun.
 4. Buka **Authentication > Users > Add user**, isi email dan kata sandi **kamu sendiri** dulu, centang **Auto Confirm User**. Akun pertama otomatis menjadi **pemilik**.
 5. Buka **Project Settings > API Keys** dan salin kunci **anon** atau **publishable**. Alamat proyek (Project URL) ada di pengaturan **Data API**.
@@ -33,8 +33,11 @@ Di HP, buka alamat itu lalu pilih **Tambahkan ke layar utama** supaya terasa sep
 
 ## 3. Tambah kasir
 
-1. Supabase > **Authentication > Users > Add user**, centang **Auto Confirm User**.
-2. Di website, masuk sebagai pemilik, buka **Akun kasir**, isi nama kasir, centang **Boleh masuk**, lalu **Simpan**.
+1. Masuk sebagai pemilik, buka **Akun kasir > Tambah kasir**.
+2. Isi nama dan kodenya (6 sampai 8 angka), lalu berikan kode itu ke kasirnya.
+
+Kasir cukup memasukkan kode, tanpa email. Sekali masuk berlaku 14 jam. Kode bisa diganti atau dinonaktifkan kapan saja.
+Salah kode dibatasi 5 kali dalam 15 menit supaya tidak bisa ditebak-tebak. Pemilik tetap masuk pakai email dan kata sandi.
 
 ## Siapa bisa apa
 
